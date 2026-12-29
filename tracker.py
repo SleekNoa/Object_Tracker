@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 import time
 from ultralytics import YOLO
+from slingshot_simulation import SlingshotSimulation
 
 
 class VirtualServo:
@@ -72,6 +73,21 @@ class ObjectTracker:
         self.target_class = target_class  # Default: 67 = cell phone
         self.target_confidence = target_confidence
         self.debug_mode = debug_mode
+        
+        # Virtual slingshot simulation
+        self.slingshot = SlingshotSimulation(
+            reference_height_px=220,
+            max_compression_m=0.30,
+            spring_constant=120.0,
+            virtual_ball_mass_kg=0.020,
+            trigger_proximity=0.85,
+            rearm_proximity=0.65,
+            trigger_hold_seconds=0.12,
+            cooldown_seconds=1.5
+        )
+
+        # Last genuine phone bounding-box height
+        self.last_detection_height = 0
         
         # Additional initialization variables
         self.inference_time = 0.0
@@ -164,6 +180,8 @@ class ObjectTracker:
                 "x": x,
                 "y": y,
                 "radius": radius,
+                "width": width,
+                "height": height,
                 "area": area,
                 "confidence": confidence,
                 "track_id": track_id,
@@ -216,6 +234,8 @@ class ObjectTracker:
                     matching,
                     key=lambda detection: detection["confidence"]
                 )
+
+                self.last_detection_height = selected["height"]
 
                 return (
                     selected["x"],
@@ -283,6 +303,8 @@ class ObjectTracker:
 
         if selected is None:
             return None, None, None, frame, 0, False, 0.0
+
+        self.last_detection_height = selected["height"]
 
         # Adopt the newly selected track ID. It may differ from
         # the original ID after ByteTrack loses and recreates a track.
@@ -515,6 +537,22 @@ class ObjectTracker:
             # Debug mode: show detection panel
             if self.debug_mode and hasattr(self, 'detections_info'):
                 self._draw_detection_panel(frame)
+            
+            # --------------------------------------------------
+            # UPDATE VIRTUAL SLINGSHOT SIMULATION
+            # --------------------------------------------------
+            
+            self.slingshot.update(
+                target_x=x if is_measured else None,
+                target_y=y if is_measured else None,
+                bbox_height=self.last_detection_height,
+                measured=is_measured,
+                frame_width=width,
+                frame_height=height
+            )
+            
+            # Draw virtual slingshot and projectile
+            self.slingshot.draw(frame)
             
             # State name for display
             state_names = {self.SEARCHING: "SEARCHING", self.TRACKING: "TRACKING", 

@@ -32,6 +32,26 @@ Using just your PC and webcam, build the core intelligence before any hardware p
 - 🔴 **Red circle** = predicted future target  
 - ➕ **White crosshair** = where the virtual camera is pointing (moves with servos)
 - 📊 **Servo gauges** = visual representation of pan/tilt angles
+- 🟣 **Purple circle** = virtual slingshot origin (bottom center)
+- 🟧 **Orange circle** = simulated projectile (during launch animation)
+
+### Slingshot Simulation
+
+The virtual slingshot uses the phone's apparent bounding-box height as a relative proximity signal:
+
+| Proximity | Behavior |
+|-----------|----------|
+| 0.0-0.84 | IDLE - waiting for close approach |
+| 0.85+ (held 0.12s) | CHARGING → READY → RELEASED |
+| After release | COOLDOWN (1.5s) |
+| After cooldown | IDLE (requires moving away first) |
+
+**Test sequence:**
+1. Start without phone → SEARCHING
+2. Bring phone close to camera → proximity increases
+3. Hold phone at trigger distance → automatic release
+4. Move phone away → rearming enabled
+5. Repeat → new release event
 
 ### Setup
 
@@ -108,7 +128,7 @@ python tracker.py --target-class 39 --confidence 0.30 --debug
 - [x] **1080p resolution** for better small object tracking
 - [x] **Grace period** for temporary detection loss (15 frames ≈ 0.5s)
 - [x] **Configurable target class** via command line
-- [x] **Debug mode** showing all detections with track IDs
+- [x] **Debug mode** showing target-class detections with track IDs
 - [x] **Dynamic resolution** detection
 - [x] **Velocity decay** during tracking loss
 - [x] **Predictive tracking** - camera leads target
@@ -119,7 +139,16 @@ python tracker.py --target-class 39 --confidence 0.30 --debug
 - [x] **Non-recursive prediction** - prevents drift during coasting
 - [x] **Full-frame reacquisition** after target loss
 
-### Phase 1: Hardware Integration (Next)
+### Phase 1: Virtual Slingshot Simulation ✅
+
+- [x] Relative proximity estimation from bounding-box height
+- [x] Virtual spring compression and potential energy calculation
+- [x] Automatic release after proximity threshold sustained
+- [x] 2D projectile animation with gravity
+- [x] Cooldown and rearming thresholds
+- [x] On-screen energy and launch status panel
+
+### Phase 2: Hardware Integration (Next)
 
 - [ ] Connect PCA9685 servo driver
 - [ ] Replace VirtualServo with real hardware control
@@ -146,10 +175,11 @@ python tracker.py --target-class 39 --confidence 0.30 --debug
 
 ```
 Object_Tracker/
-├── tracker.py          # Main tracking application
-├── yolov8n.pt          # YOLOv8 nano model (6.5MB)
-├── requirements.txt    # Python dependencies
-└── README.md           # This file
+├── tracker.py                # Main tracking application
+├── slingshot_simulation.py   # Virtual slingshot physics simulation
+├── yolov8n.pt                # YOLOv8 nano model (6.5MB)
+├── requirements.txt          # Python dependencies
+└── README.md               # This file
 ```
 
 ## Model Download
